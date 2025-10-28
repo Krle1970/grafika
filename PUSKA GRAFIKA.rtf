@@ -1,0 +1,605 @@
+{\rtf1\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Cascadia Mono;}{\f1\fnil Cascadia Mono;}{\f2\fnil\fcharset161 Cascadia Mono;}{\f3\fnil\fcharset238 Cascadia Mono;}{\f4\fnil\fcharset0 Calibri;}}
+{\colortbl ;\red0\green0\blue255;\red255\green255\blue255;\red0\green0\blue0;\red128\green128\blue128;\red111\green0\blue138;\red43\green145\blue175;\red0\green128\blue0;\red163\green21\blue21;\red0\green128\blue128;}
+{\*\generator Riched20 10.0.22621}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\cf1\highlight2\f0\fs24 //u renderer.cpp i renderer.h\par
+//za GLULOOKAT i za rotatecamera, zoomview i //\cf3\f1 CalculateCameraPosition\par
+#define _USE_MATH_DEFINES\par
+#include <cmath>\cf1\lang9\line\line double\cf3  viewR = 10, eyex = 10, eyey = 10, eyez = 10;\par
+\cf1 double\cf3  centerx = 0, centery = 0, centerz = 0;\par
+\cf1 double\cf3  viewAngleXZ = 0, viewAngleXY = 0;\par
+float alpha = 0.0f, beta = 0.0f, gama = 0.0f, slide = 0.0f;\par
+\par
+UINT \f0\lang1033 zaTeksture;\f1\lang9\par
+\f2\lang1032\par
+\f3\lang10266\par
+gluLookAt(eyex, eyey, eyez,  centerx, centery, centerz,  0, 1, 0);\par
+\par
+\f0\lang1033 //za rotiranje kamere zoom i proracun pozicije kamere:\par
+\cf1\f1 constexpr\cf3  \cf1 auto\cf3  PI = 3.141592;\par
+\cf4 #define\cf3  \cf5 TO_RAD\cf3 (x) ( x * PI / 180 )\f0\par
+\line\cf1\b\f1\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::RotateCamera(\cf1 double\cf3  \cf4 dX\cf3 , \cf1 double\cf3  \cf4 dY\cf3 )\fs24\par
+\b0\{\par
+\tab viewAngleXZ += \cf4 dX\cf3 ;\par
+\par
+\tab viewAngleXY += \cf4 dY\cf3 ;\par
+\tab viewAngleXY = \cf5 min\cf3 (90, viewAngleXY);\par
+\tab viewAngleXY = \cf5 max\cf3 (-90, viewAngleXY);\par
+\tab CalculateCameraPosition();\par
+\}\par
+\fs28\par
+\cf1\b void\cf3  \cf6 CGLRenderer\cf3 ::ZoomView(\cf1 bool\cf3  \cf4 zoomIn\cf3 )\par
+\b0\fs24\{\par
+\tab\cf1 double\cf3  sensitivity = 2;\par
+\tab viewR += \cf4 zoomIn\cf3  ? -sensitivity : sensitivity;\par
+\tab viewR = \cf5 max\cf3 (0.1, viewR);\par
+\tab CalculateCameraPosition();\par
+\}\par
+\fs28\par
+\cf1\b void\cf3  \cf6 CGLRenderer\cf3 ::CalculateCameraPosition()\par
+\b0\fs24\{\par
+\tab\cf1 double\cf3  alpha = \cf5 TO_RAD\cf3 (viewAngleXY);\par
+\tab\cf1 double\cf3  beta = \cf5 TO_RAD\cf3 (viewAngleXZ);\par
+\par
+\tab eyex = viewR * cos(alpha) * cos(beta);\par
+\tab eyey = viewR * sin(alpha);\par
+\tab eyez = viewR * cos(alpha) * sin(beta);\par
+\}\par
+\f3\fs28\lang10266\par
+\cf1\b\f1\lang9 void\cf3  \cf6 CGLRenderer\cf3 ::Reshape(\cf6 CDC\cf3  *\cf4 pDC\cf3 , \cf1 int\cf3  \cf4 w\cf3 , \cf1 int\cf3  \cf4 h\cf3 )\par
+\b0\fs24\{\par
+\tab wglMakeCurrent(\cf4 pDC\cf3 ->m_hDC, m_hrc);\par
+\tab\cf7 //---------------------------------\cf3\par
+\tab glViewport(0, 0, \cf4 w\cf3 , \cf4 h\cf3 );\par
+\tab glMatrixMode(\cf5 GL_PROJECTION\cf3 );\par
+\tab glLoadIdentity();\par
+\tab gluPerspective(45, (\cf1 double\cf3 )\cf4 w\cf3  / \cf4 h\cf3 , 0.1, 2000);\f0\lang1033 //FOV je prvi broj\f1\lang9\par
+\tab glMatrixMode(\cf5 GL_MODELVIEW\cf3 );\par
+\tab\cf7 //---------------------------------\cf3\par
+\tab wglMakeCurrent(\cf5 NULL\cf3 , \cf5 NULL\cf3 );\par
+\}\par
+\par
+\cf1\b\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::DrawScene(\cf6 CDC\cf3  *\cf4 pDC\cf3 )\fs24\par
+\b0\{\par
+\tab\cf1 float\cf3  stalakDiffuse[] = \{0.9, 0.9, 0.9, 1\};\par
+\tab\cf1 float\cf3  pozadinaDiffuse[] = \{ 0.5, 1, 1 \};\par
+\tab wglMakeCurrent(\cf4 pDC\cf3 ->m_hDC, m_hrc);\par
+\tab\cf7 //---------------------------------\cf3\par
+\tab glClear(\cf5 GL_COLOR_BUFFER_BIT\cf3  | \cf5 GL_DEPTH_BUFFER_BIT\cf3 );\par
+\tab glLoadIdentity();\par
+\tab gluLookAt(eyex, eyey, eyez, centerx, centery, centerz, 0, 1, 0);\par
+\f0\lang1033\tab glEnable(GL_TEXTURE_2D);\par
+\par
+\par
+
+\pard\li720\sa200\sl276\slmult1 glDisable(GL_TEXTURE_2D);\par
+DrawAxes();           // ose bez teksture\par
+glEnable(GL_TEXTURE_2D);\par
+
+\pard\sa200\sl276\slmult1\f1\lang9\par
+\tab glFlush();\par
+\tab SwapBuffers(\cf4 pDC\cf3 ->m_hDC);\par
+\tab\cf7 //---------------------------------\cf3\par
+\tab wglMakeCurrent(\cf5 NULL\cf3 , \cf5 NULL\cf3 );\par
+\}\par
+\par
+\cf1\b\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::PrepareScene(\cf6 CDC\cf3  *\cf4 pDC\cf3 )\fs24\par
+\b0\{\par
+\tab wglMakeCurrent(\cf4 pDC\cf3 ->m_hDC, m_hrc);\par
+\tab\cf7 //---------------------------------\cf3\par
+\tab glClearColor(0, 0, 0, 1);\par
+\tab glEnable(\cf5 GL_DEPTH_TEST\cf3 );\par
+\par
+\tab envTex = LoadTexture(\cf8 "Env.jpg"\cf3 );\par
+\tab SetLightningParams();\par
+\tab\cf7 /*glEnable(GL_TEXTURE_2D);*/\cf3\par
+\tab\cf7 //---------------------------------\cf3\par
+\tab wglMakeCurrent(\cf5 NULL\cf3 , \cf5 NULL\cf3 );\par
+\}\par
+\f3\lang10266\par
+\cf1\b\f1\fs28\lang9 void\cf3  \cf6 CGLRenderer\cf3 ::SetMaterial(\cf1 float\cf3  \cf4 diffuse\cf3 [])\fs24\par
+\b0\{\par
+\tab\cf6 GLfloat\cf3  diffuse2[] = \{ 1, 1, 1, 1 \};\par
+\tab\cf6 GLfloat\cf3  ambient[] = \{ \cf4 diffuse\cf3 [0] / 2, \cf4 diffuse\cf3 [1] / 2, \cf4 diffuse\cf3 [2] / 2, \cf4 diffuse\cf3 [3] / 2 \};\par
+\tab\cf6 GLfloat\cf3  specular[] = \{ 1, 1, 1, 1 \};\par
+\tab\cf6 GLfloat\cf3  emission[]\{ 0, 0, 0, 1 \};\par
+\par
+\tab glMaterialfv(\cf5 GL_FRONT_AND_BACK\cf3 , \cf5 GL_DIFFUSE\cf3 , \cf4 diffuse\cf3 );\par
+\tab glMaterialfv(\cf5 GL_FRONT_AND_BACK\cf3 , \cf5 GL_AMBIENT\cf3 , ambient);\par
+\tab glMaterialfv(\cf5 GL_FRONT_AND_BACK\cf3 , \cf5 GL_SPECULAR\cf3 , specular);\par
+\tab glMaterialfv(\cf5 GL_FRONT_AND_BACK\cf3 , \cf5 GL_EMISSION\cf3 , emission);\par
+\tab glMateriali(\cf5 GL_FRONT_AND_BACK\cf3 , \cf5 GL_SHININESS\cf3 , 64);\par
+\}\line\line\line\fs28\line\cf1\b void\cf3  \cf6 CGLRenderer\cf3 ::SetLightParams(\cf1 int\cf3  \cf4 glLight\cf3 )\par
+\b0\fs24\{\par
+\tab\cf7 // Boja, intenzitet i pozicija svetla\cf3\par
+\tab\cf6 GLfloat\cf3  ambient[] = \{ .2, .2, .2, 1 \};\par
+\tab\cf6 GLfloat\cf3  diffuse[] =\{ .9, .9, .9, 1 \};\par
+\tab\cf6 GLfloat\cf3  specular[] = \{ .8, .8, .8, 1 \};\par
+\tab\cf6 GLfloat\cf3  position[] = \{ 0, 0, 0, 1 \};\par
+\par
+\tab glLightfv(\cf4 glLight\cf3 , \cf5 GL_AMBIENT\cf3 , ambient);\par
+\tab glLightfv(\cf4 glLight\cf3 , \cf5 GL_DIFFUSE\cf3 , diffuse);\par
+\tab glLightfv(\cf4 glLight\cf3 , \cf5 GL_SPECULAR\cf3 , specular);\par
+\tab glLightfv(\cf4 glLight\cf3 , \cf5 GL_POSITION\cf3 , position);\par
+\par
+\tab\cf7 // Atenuacija\cf3\par
+\tab glLightf(\cf4 glLight\cf3 , \cf5 GL_CONSTANT_ATTENUATION\cf3 , 1);\par
+\tab glLightf(\cf4 glLight\cf3 , \cf5 GL_LINEAR_ATTENUATION\cf3 , 0.1);\par
+\tab glLightf(\cf4 glLight\cf3 , \cf5 GL_QUADRATIC_ATTENUATION\cf3 , 0.05);\par
+\par
+\tab\cf7 // Spotlight\cf3\par
+\tab\cf6 GLfloat\cf3  direction[] = \{ 0, 0, -1 \};\par
+\par
+\tab glLightfv(\cf4 glLight\cf3 , \cf5 GL_SPOT_DIRECTION\cf3 , direction);\par
+\tab glLightf(\cf4 glLight\cf3 , \cf5 GL_SPOT_CUTOFF\cf3 , 45.0);\cf7 //ovde se menja vljd\cf3\par
+\tab glLightf(\cf4 glLight\cf3 , \cf5 GL_SPOT_EXPONENT\cf3 , 1.0);\par
+\par
+\tab glEnable(\cf4 glLight\cf3 );\par
+\}\line\line\cf1\b\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::SetLightningParams()\par
+\b0\fs24\{\par
+\tab\cf6 GLfloat\cf3  global_ambient[] = \{ .3, .3, .3, 1 \};\par
+\tab glLightModelfv(\cf5 GL_LIGHT_MODEL_AMBIENT\cf3 , global_ambient);\par
+\par
+\tab glLightModeli(\cf5 GL_LIGHT_MODEL_LOCAL_VIEWER\cf3 , \cf5 GL_TRUE\cf3 );\par
+\tab glLightModeli(\cf5 GL_LIGHT_MODEL_TWO_SIDE\cf3 , \cf5 GL_TRUE\cf3 );\par
+\par
+\tab glEnable(\cf5 GL_LIGHTING\cf3 );\par
+\}\par
+\line\line\cf6\b\fs28 UINT\cf3  \cf6 CGLRenderer\cf3 ::LoadTexture(\cf1 char\cf3 * \cf4 fileName\cf3 )\par
+\b0\fs24\{\par
+\tab\cf6 UINT\cf3  texID;\par
+\tab\cf6 DImage\cf3  img;\par
+\tab img.Load(\cf6 CString\cf3 (\cf4 fileName\cf3 ));\par
+\tab glPixelStorei(\cf5 GL_UNPACK_ALIGNMENT\cf3 , 4);\par
+\tab glGenTextures(1, &texID);\par
+\tab glBindTexture(\cf5 GL_TEXTURE_2D\cf3 , texID);\par
+\tab glTexParameteri(\cf5 GL_TEXTURE_2D\cf3 , \cf5 GL_TEXTURE_WRAP_S\cf3 , \cf5 GL_CLAMP\cf3 );\par
+\tab glTexParameteri(\cf5 GL_TEXTURE_2D\cf3 , \cf5 GL_TEXTURE_WRAP_T\cf3 , \cf5 GL_CLAMP\cf3 );\par
+\tab glTexParameteri(\cf5 GL_TEXTURE_2D\cf3 , \cf5 GL_TEXTURE_MAG_FILTER\cf3 , \cf5 GL_LINEAR\cf3 );\par
+\tab glTexParameteri(\cf5 GL_TEXTURE_2D\cf3 , \cf5 GL_TEXTURE_MIN_FILTER\cf3 , \cf5 GL_LINEAR_MIPMAP_LINEAR\cf3 );\par
+\tab glTexEnvf(\cf5 GL_TEXTURE_ENV\cf3 , \cf5 GL_TEXTURE_ENV_MODE\cf3 , \cf5 GL_MODULATE\cf3 );\par
+\tab gluBuild2DMipmaps(\cf5 GL_TEXTURE_2D\cf3 , \cf5 GL_RGBA\cf3 , img.Width(), img.Height(), \cf5 GL_BGRA_EXT\cf3 , \cf5 GL_UNSIGNED_BYTE\cf3 , img.GetDIBBits());\par
+\tab\cf1 return\cf3  texID;\par
+\}\line\line\fs28\par
+\b void CGLRenderer::DrawAxes()\par
+\b0\fs24\{\par
+\tab glLineWidth(2.0);\par
+\tab glDisable(GL_TEXTURE_2D);\par
+\par
+\tab glBegin(GL_LINES);\par
+\tab glColor3f(0, 0, 1);\par
+\tab glVertex3f(0, 0, 0);\par
+\tab glVertex3f(50, 0, 0);\par
+\par
+\tab glColor3f(1, 0, 0);\par
+\tab glVertex3f(0, 0, 0);\par
+\tab glVertex3f(0, 50, 0);\par
+\par
+\tab glColor3f(0, 1, 0);\par
+\tab glVertex3f(0, 0, 0);\par
+\tab glVertex3f(0, 0, 50);\par
+\par
+\tab glEnd();\par
+\}\par
+\b\fs28 void CGLRenderer::DrawEnvCube(double a)\fs24\par
+\b0\{\par
+\tab glPushMatrix();\par
+\tab DrawCubeFace(a, m_texEnv[1]); // FRONT\par
+\par
+\tab glRotatef(90, 0, 1, 0);\par
+\tab DrawCubeFace(a, m_texEnv[2]); // LEFT\par
+\par
+\tab glRotatef(90, 0, 1, 0);\par
+\tab DrawCubeFace(a, m_texEnv[0]); // BACK\par
+\par
+\tab glRotatef(90, 0, 1, 0);\par
+\tab DrawCubeFace(a, m_texEnv[3]); // RIGHT\par
+\par
+\tab glRotatef(90, 1, 0, 0);\par
+\tab DrawCubeFace(a, m_texEnv[5]); // BOT\par
+\par
+\tab glRotatef(180, 1, 0, 0);\par
+\tab DrawCubeFace(a, m_texEnv[4]); // TOP\par
+\par
+\tab glPopMatrix();\par
+\}\par
+\par
+\b\fs28 void CGLRenderer::DrawCubeFace(double a, UINT tex)\fs24\par
+\b0\{\par
+\tab glBindTexture(GL_TEXTURE_2D, tex);\par
+\par
+\tab glBegin(GL_QUADS);\par
+\tab glColor3f(1.0, 1.0, 1.0);\par
+\tab\{\par
+\tab\tab glTexCoord2f(0, 0);\par
+\tab\tab glVertex3f(-a / 2, a / 2, a / 2);\par
+\par
+\tab\tab glTexCoord2f(1, 0);\par
+\tab\tab glVertex3f(a / 2, a / 2, a / 2);\par
+\par
+\tab\tab glTexCoord2f(1, 1);\par
+\tab\tab glVertex3f(a / 2, -a / 2, a / 2);\par
+\par
+\tab\tab glTexCoord2f(0, 1);\par
+\tab\tab glVertex3f(-a / 2, -a / 2, a / 2);\par
+\tab\}\par
+\tab glEnd();\par
+\tab glBindTexture(GL_TEXTURE_2D, 0);\par
+\}\par
+\cf1\b\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::DrawCone(\cf1 double\cf3  \cf4 r\cf3 , \cf1 double\cf3  \cf4 h\cf3 ,\cf1 int\cf3  \cf4 nSeg\cf3 , \cf1 double\cf3  \cf4 texU\cf3 , \cf1 double\cf3  \cf4 texV\cf3 , \cf1 double\cf3  \cf4 texR\cf3 )\par
+\b0\fs24\{\par
+\tab\par
+\tab\tab\cf1 double\cf3  alfa = 2 * 3.14 / \cf4 nSeg\cf3 ;\par
+\par
+\tab\tab glBegin(\cf5 GL_TRIANGLE_FAN\cf3 ); \cf7 // osnova\cf3\par
+\par
+\tab\tab\cf1 for\cf3  (\cf1 int\cf3  i = 0; i < \cf4 nSeg\cf3 ; i++)\par
+\tab\tab\{\par
+\tab\tab\tab glVertex3f(\cf4 r\cf3  * cos(i * alfa), 0, \cf4 r\cf3  * sin(i * alfa));\par
+\tab\tab\}\par
+\par
+\tab\tab glEnd();\par
+\par
+\tab\tab glBegin(\cf5 GL_TRIANGLE_FAN\cf3 ); \cf7 // omotac\cf3\par
+\tab\tab glTexCoord2f(\cf4 texU\cf3 , \cf4 texV\cf3 );\par
+\tab\tab glVertex3d(0.0, \cf4 h\cf3 , 0.0);\par
+\tab\tab  \cf7 // pocetno teme, centralno, koje se spaja sa ostalima\cf3\par
+\par
+\tab\tab\cf1 for\cf3  (\cf1 int\cf3  i = 0; i < \cf4 nSeg\cf3  + 1; i++)\par
+\tab\tab\{\par
+\tab\tab\tab\cf1 double\cf3  x = \cf4 r\cf3  * cos(i * alfa);\par
+\tab\tab\tab\cf1 double\cf3  y = 0;\par
+\tab\tab\tab\cf1 double\cf3  z = \cf4 r\cf3  * sin(i * alfa);\par
+\par
+\tab\tab\tab\cf1 double\cf3  tx = \cf4 texR\cf3  * x / \cf4 r\cf3  + \cf4 texU\cf3 ;\par
+\tab\tab\tab\cf1 double\cf3  ty = \cf4 texR\cf3  * z / \cf4 r\cf3  + \cf4 texV\cf3 ;\par
+\par
+\tab\tab\tab glTexCoord2f(tx, ty);\par
+\tab\tab\tab glVertex3d(x, y, z);\par
+\tab\tab\}\par
+\tab\tab glEnd();\par
+\par
+\}\cf0\highlight0\f4\par
+\cf1\highlight2\b\f1\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::DrawSphere(\cf1 double\cf3  \cf4 r\cf3 , \cf1 int\cf3  \cf4 nSeg\cf3 , \cf1 double\cf3  \cf4 texU\cf3 , \cf1 double\cf3  \cf4 texV\cf3 , \cf1 double\cf3  \cf4 texR\cf3 )\fs24\par
+\b0\{\par
+\tab\cf1 double\cf3  stepA = 2 * 3.14 / \cf4 nSeg\cf3 ;\par
+\tab\cf1 double\cf3  stepB = 2 * 3.14 / \cf4 nSeg\cf3 ;\par
+\tab\par
+\par
+\tab glBegin(\cf5 GL_QUAD_STRIP\cf3 );\par
+\tab\cf1 for\cf3  (\cf1 int\cf3  i = 0; i <= \cf4 nSeg\cf3  / 2; i++) \{\cf7 //alfa ide do 180, od -90 do 90\cf3\par
+\tab\tab\cf1 for\cf3  (\cf1 int\cf3  j = 0; j < \cf4 nSeg\cf3 ; j++) \par
+\{\par
+\tab\tab\par
+\tab\tab\cf1 double\cf3  x1 = \cf4 r\cf3  * cos(-90 + stepA * i) * cos(stepB * j);\par
+\tab\tab\cf1 double\cf3  y1 = \cf4 r\cf3  \cf4 r\cf3  * sin(-90 + stepA * i);\par
+\tab\tab\cf1 double\cf3  z1 = \cf4 r\cf3  * cos(-90 + stepA * i) * sin(stepB * j);\par
+\par
+\tab\tab\cf1 double\cf3  x2 = \cf4 r\cf3  * cos(-90 + stepA * (i + 1)) * cos(stepB * j);\par
+\tab\tab\cf1 double\cf3  y2 = \cf4 r\cf3  \cf4 r\cf3  * sin(-90 + stepA * (i + 1));\par
+\tab\tab\cf1 double\cf3  z2 = \cf4 r\cf3  * cos(-90 + stepA * (i + 1)) * sin(stepB * j);\par
+\tab\tab\tab\par
+\par
+\tab\tab\cf1 double\cf3  tx1 = \cf4 texR\cf3  * x1 / \cf4 r\cf3  + \cf4 texU\cf3 ;\par
+\tab\tab\cf1 double\cf3  ty1 = \cf4 texR\cf3  * z1 / \cf4 r\cf3  + \cf4 texV\cf3 ;\par
+\tab\tab\cf1 double\cf3  tx2 = \cf4 texR\cf3  * x2 / \cf4 r\cf3  + \cf4 texU\cf3 ;\par
+\tab\tab\cf1 double\cf3  ty2 = \cf4 texR\cf3  * z2 / \cf4 r\cf3  + \cf4 texV\cf3 ;\par
+\par
+\par
+\tab\tab glTexCoord2f(tx1, ty1);\par
+\tab\tab glVertex3d(x1, y1, z1);\par
+\tab\tab glTexCoord2f(tx2, ty2);\par
+\tab\tab glVertex3d(x2, y2, z2);\par
+\par
+\tab\tab\}\par
+\tab\}\par
+\tab glEnd();\par
+\}\cf0\highlight0\f4\par
+\cf1\highlight2\f1\par
+\b\fs28 void\cf3  \cf6 CGLRenderer\cf3 ::DrawCylinder(\cf1 double\cf3  \cf4 h\cf3 , \cf1 double\cf3  \cf4 r1\cf3 , \cf1 double\cf3  \cf4 r2\cf3 , \cf1 int\cf3  \cf4 nSeg\cf3 , \cf1 double\cf3  \cf4 texU\cf3 , \cf1 double\cf3  \cf4 texV\cf3 , \cf1 double\cf3  \cf4 texR\cf3 )\par
+\b0\fs24\{\par
+\par
+\tab\cf1 double\cf3  alfa = 2 * 3.14 / \cf4 nSeg\cf3 ;\par
+\par
+\tab glBegin(\cf5 GL_TRIANGLE_FAN\cf3 );\par
+\tab glTexCoord2f(\cf4 texU\cf3 , \cf4 texV\cf3 ); \cf7 // centar teksture\cf3\par
+\tab glVertex3f(0, 0, 0);\par
+\par
+\tab\cf1 for\cf3  (\cf1 int\cf3  i = 0; i <= \cf4 nSeg\cf3 ; i++)\par
+\tab\{\par
+\tab\tab\cf1 double\cf3  ang = i * alfa;\par
+\tab\tab\cf1 double\cf3  x = \cf4 r1\cf3  * cos(ang);\par
+\tab\tab\cf1 double\cf3  z = \cf4 r1\cf3  * sin(ang);\par
+\par
+\tab\tab\cf1 double\cf3  u = \cf4 texU\cf3  + (x / \cf4 r1\cf3 ) * \cf4 texR\cf3 ;\par
+\tab\tab\cf1 double\cf3  v = \cf4 texV\cf3  + (z / \cf4 r1\cf3 ) * \cf4 texR\cf3 ;\par
+\par
+\tab\tab glTexCoord2f(u, v);\par
+\tab\tab glVertex3f(x, 0, z);\par
+\tab\}\par
+\tab glEnd();\par
+\par
+\tab glBegin(\cf5 GL_QUAD_STRIP\cf3 );\par
+\tab\cf1 for\cf3  (\cf1 int\cf3  i = 0; i <= \cf4 nSeg\cf3 ; i++)\par
+\tab\{\par
+\tab\tab\cf1 double\cf3  ang = i * alfa;\par
+\tab\tab\cf1 double\cf3  x1 = \cf4 r1\cf3  * cos(ang);\par
+\tab\tab\cf1 double\cf3  z1 = \cf4 r1\cf3  * sin(ang);\par
+\tab\tab\cf1 double\cf3  x2 = \cf4 r2\cf3  * cos(ang);\par
+\tab\tab\cf1 double\cf3  z2 = \cf4 r2\cf3  * sin(ang);\par
+\par
+\tab\tab\cf1 double\cf3  u = (\cf1 double\cf3 )i / \cf4 nSeg\cf3 ;  \cf7 // ide od 0 do 1 oko cilindra\cf3\par
+\par
+\tab\tab\cf7 // donja ta\f3\'e8ka (y = 0)\cf3\par
+\tab\tab glTexCoord2f(u, 0.0);\par
+\tab\tab glVertex3f(x1, 0, z1);\par
+\par
+\tab\tab\cf7 // gornja ta\'e8ka (y = h)\cf3\par
+\tab\tab glTexCoord2f(u, 1.0);\par
+\tab\tab glVertex3f(x2, \cf4 h\cf3 , z2);\par
+\tab\}\par
+\tab glEnd();\par
+\par
+\tab glBegin(\cf5 GL_TRIANGLE_FAN\cf3 );\par
+\tab glTexCoord2f(\cf4 texU\cf3 , \cf4 texV\cf3 ); \cf7 // centar teksture\cf3\par
+\tab glVertex3f(0, 0, 0);\par
+\par
+\tab\cf1 for\cf3  (\cf1 int\cf3  i = 0; i <= \cf4 nSeg\cf3 ; i++)\par
+\tab\{\par
+\tab\tab\cf1 double\cf3  ang = i * alfa;\par
+\tab\tab\cf1 double\cf3  x = \cf4 r2\cf3  * cos(ang);\par
+\tab\tab\cf1 double\cf3  z = \cf4 r2\cf3  * sin(ang);\par
+\par
+\tab\tab\cf1 double\cf3  u = \cf4 texU\cf3  + (x / \cf4 r2\cf3 ) * \cf4 texR\cf3 ;\par
+\tab\tab\cf1 double\cf3  v = \cf4 texV\cf3  + (z / \cf4 r2\cf3 ) * \cf4 texR\cf3 ;\par
+\par
+\tab\tab glTexCoord2f(u, v);\par
+\tab\tab glVertex3f(x, \cf4 h\cf3 , z);\par
+\tab\}\par
+\tab glEnd();\par
+\par
+\}\par
+\par
+\par
+// Kupa: visina h (vrh na y=h), baza r na y=0\par
+\b\fs28 void DrawConeUV(double h, double r, int nSeg)\par
+\b0\fs24\{\par
+    const double dA = 2*M_PI / nSeg;\par
+\par
+    // Omota\'e8 (fan sa vrha)\par
+    glBegin(GL_TRIANGLE_FAN);\par
+    // UV za vrh \f1\endash  stavi ga u vrh teksture (npr. u = 0.5, v = 0)\par
+    glTexCoord2f(0.5f, 0.0f);\par
+    glNormal3f(0, 1, 0);  \f3\par
+    glVertex3f(0, (float)h, 0);\par
+\par
+    for (int i = 0; i <= nSeg; ++i)\par
+    \{\par
+        double a = i * dA;\par
+        double x = r * cos(a), z = r * sin(a);\par
+\par
+        // normala za bo\'e8nu \f0\lang1033 str\f3\lang9\par
+        double nx = cos(a), nz = sin(a);\par
+        glNormal3d(nx, r/h, nz); // blagi "nagnut" normal\par
+\par
+        glTexCoord2f((float)i / nSeg, 1.0f); // u oko, v=1 na obodu\par
+        glVertex3f((float)x, 0.0f, (float)z);\par
+    \}\par
+    glEnd();\par
+\par
+    // Baza (disk)\par
+    glBegin(GL_TRIANGLE_FAN);\par
+    glNormal3f(0, -1, 0);\par
+    glTexCoord2f(0.5f, 0.5f); glVertex3f(0, 0, 0);\par
+    for (int i = 0; i <= nSeg; ++i)\par
+    \{\par
+        double a = i * dA;\par
+        double x = r * cos(a), z = r * sin(a);\par
+        glTexCoord2f(0.5f + 0.5f*(x/r), 0.5f + 0.5f*(z/r));\par
+        glVertex3f((float)x, 0.0f, (float)z);\par
+    \}\par
+    glEnd();\par
+\}\par
+\par
+\line // Omota\'e8: visina h du\f0\lang1033 z\f3\lang9  +Y; donji polupre\f0\lang1033 c\f3\lang9 nik r1 (y=0), gornji r2 (y=h).\par
+\b\fs28 void DrawCylinderUV(double h, double r1, double r2, int nSeg)\par
+\b0\fs24\{\par
+    const double dA = 2*M_PI / nSeg;\par
+\par
+    // Donja kapa (y=0)\par
+    glBegin(GL_TRIANGLE_FAN);\par
+    glNormal3f(0, -1, 0);\par
+    glTexCoord2f(0.5f, 0.5f); glVertex3f(0, 0, 0);\par
+    for (int i = 0; i <= nSeg; ++i)\par
+    \{\par
+        double a = i * dA;\par
+        double x = r1 * cos(a), z = r1 * sin(a);\par
+        glTexCoord2f(0.5f + 0.5f*(x/r1), 0.5f + 0.5f*(z/r1));\par
+        glVertex3f((float)x, 0.0f, (float)z);\par
+    \}\par
+    glEnd();\par
+\par
+    // Omota\'e8\par
+    glBegin(GL_QUAD_STRIP);\par
+    for (int i = 0; i <= nSeg; ++i)\par
+    \{\par
+        double a = i * dA;\par
+        double c = cos(a), s = sin(a);\par
+        double x1 = r1 * c, z1 = r1 * s;\par
+        double x2 = r2 * c, z2 = r2 * s;\par
+\par
+        // aproks normalama po obodu (bez nagiba): (c,0,s)\par
+        glNormal3d(c, 0, s);\par
+        glTexCoord2f((float)i / nSeg, 0.0f); glVertex3f((float)x1, 0.0f, (float)z1);\par
+        glTexCoord2f((float)i / nSeg, 1.0f); glVertex3f((float)x2, (float)h, (float)z2);\par
+    \}\par
+    glEnd();\par
+\par
+    // Gornja kapa (y=h)\par
+    glBegin(GL_TRIANGLE_FAN);\par
+    glNormal3f(0, 1, 0);\par
+    glTexCoord2f(0.5f, 0.5f); glVertex3f(0, (float)h, 0);\par
+    for (int i = 0; i <= nSeg; ++i)\par
+    \{\par
+        double a = -i * dA; // CW/CCW da zadr\'9ei winding kad gleda\'9a odozgo\par
+        double x = r2 * cos(a), z = r2 * sin(a);\par
+        glTexCoord2f(0.5f + 0.5f*(x/r2), 0.5f + 0.5f*(z/r2));\par
+        glVertex3f((float)x, (float)h, (float)z);\par
+    \}\par
+    glEnd();\par
+\}\par
+\par
+\par
+// nLat = broj pojaseva nLon = broj meridijana \par
+\b\fs28 void DrawSphereUV(double r, int nLat, int nLon)\par
+\b0\fs24\{\par
+    const double dPhi   = M_PI / nLat;       // 0 .. \f2\lang1032\'f0   (latituda od ju\f3\lang10266\'9e. do sev. pola)\par
+    const double dTheta = 2*M_PI / nLon;     // 0 .. 2\f2\lang1032\'f0  (longituda oko Y ose)\par
+\par
+    for (int i = 0; i < nLat; ++i)\par
+    \{\par
+        double phi0 = i * dPhi;          // od 0 (jug) ka \'f0 (sever)\par
+        double phi1 = (i+1) * dPhi;\par
+\par
+        glBegin(GL_QUAD_STRIP);\par
+        for (int j = 0; j <= nLon; ++j)\par
+        \{\par
+            double th = j * dTheta;\par
+\par
+            // prva lat traka (phi0)\par
+            double x0 = r * sin(phi0) * cos(th);\par
+            double y0 = r * cos(phi0);\par
+            double z0 = r * sin(phi0) * sin(th);\par
+            // druga lat traka (phi1)\par
+            double x1 = r * sin(phi1) * cos(th);\par
+            double y1 = r * cos(phi1);\par
+            double z1 = r * sin(phi1) * sin(th);\par
+\par
+            // normale (za savr\f3\lang10266\'9aenu sferu = normalizovan vektor iz centra)\par
+            glNormal3d(x0 / r, y0 / r, z0 / r);\par
+            glTexCoord2f((float)j / nLon, 1.0f - (float)i / nLat);\par
+            glVertex3d(x0, y0, z0);\par
+\par
+            glNormal3d(x1 / r, y1 / r, z1 / r);\par
+            glTexCoord2f((float)j / nLon, 1.0f - (float)(i+1) / nLat);\par
+            glVertex3d(x1, y1, z1);\par
+        \}\par
+        glEnd();\par
+    \}\par
+\}\lang9\par
+\line\f0\lang1033 //////////////////////VIEW.h i view.cpp\par
+bool  m_dragging = false;\par
+CPoint m_lastPos\{\};\par
+\line\line\cf1\b\f1\fs28 void\cf3  \cf6 CGLKView\cf3 ::OnKeyDown(\cf6 UINT\cf3  \cf4 nChar\cf3 , \cf6 UINT\cf3  \cf4 nRepCnt\cf3 , \cf6 UINT\cf3  \cf4 nFlags\cf3 )\par
+\b0\fs24\{\par
+\tab\cf1 switch\cf3  (\cf4 nChar\cf3 )\par
+\tab\{\par
+\tab\tab\cf1 case\cf3  \cf5 VK_RIGHT\cf3 :\par
+\tab\tab\tab m_glRenderer.RotateCamera(-5, 0);\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf5 VK_LEFT\cf3 :\par
+\tab\tab\tab m_glRenderer.RotateCamera(5, 0);\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf5 VK_UP\cf3 :\par
+\tab\tab\tab m_glRenderer.RotateCamera(0, 5);\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf5 VK_DOWN\cf3 :\par
+\tab\tab\tab m_glRenderer.RotateCamera(0, -5);\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'A'\cf3 :\par
+\tab\tab\tab m_glRenderer.ZoomView(\cf1 true\cf3 );\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'S'\cf3 :\par
+\tab\tab\tab m_glRenderer.ZoomView(\cf1 false\cf3 );\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'T'\cf3 :\par
+\tab\tab\tab\cf7 //if (m_glRenderer.alpha <= 0) break;\cf3\par
+\par
+\tab\tab\tab m_glRenderer.alpha -= 5;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'Y'\cf3 :\par
+\tab\tab\tab\cf7 //if (m_glRenderer.alpha >= 30) break;\cf3\par
+\par
+\tab\tab\tab m_glRenderer.alpha += 5;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'Q'\cf3 :\par
+\tab\tab\tab\cf1 if\cf3  (m_glRenderer.gama <= 0) \cf1 break\cf3 ;\par
+\par
+\tab\tab\tab m_glRenderer.gama -= 5;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'W'\cf3 :\par
+\tab\tab\tab\cf1 if\cf3  (m_glRenderer.gama >= 30) \cf1 break\cf3 ;\par
+\par
+\tab\tab\tab m_glRenderer.gama += 5;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'E'\cf3 :\par
+\tab\tab\tab\cf1 if\cf3  (m_glRenderer.beta <= -30) \cf1 break\cf3 ;\par
+\par
+\tab\tab\tab m_glRenderer.beta -= 5;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'R'\cf3 :\par
+\tab\tab\tab\cf1 if\cf3  (m_glRenderer.beta >= 30) \cf1 break\cf3 ;\par
+\par
+\tab\tab\tab m_glRenderer.beta += 5;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'U'\cf3 :\par
+\tab\tab\tab\cf1 if\cf3  (m_glRenderer.slide <= -0.1) \cf1 break\cf3 ;\par
+\par
+\tab\tab\tab m_glRenderer.slide -= 0.05;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\tab\tab\cf1 case\cf3  \cf8 'I'\cf3 :\par
+\tab\tab\tab\cf1 if\cf3  (m_glRenderer.slide >= 0.4) \cf1 break\cf3 ;\par
+\par
+\tab\tab\tab m_glRenderer.slide += 0.05;\par
+\tab\tab\tab\cf1 break\cf3 ;\par
+\par
+\tab\}\par
+\tab Invalidate();\par
+\par
+\tab\cf6 CView\cf3 ::OnKeyDown(\cf4 nChar\cf3 , \cf4 nRepCnt\cf3 , \cf4 nFlags\cf3 );\par
+\}\par
+\par
+\cf1\b\fs28 void\cf3  \cf6 CGLKView\cf3 ::OnLButtonDown(\cf6 UINT\cf3  \cf4 nFlags\cf3 , \cf6 CPoint\cf3  \cf4 point\cf3 )\par
+\b0\fs24\{\par
+\tab m_dragging = \cf1 true\cf3 ;\par
+\tab m_lastPos \cf9 =\cf3  \cf4 point\cf3 ;\par
+\par
+\tab\cf6 CView\cf3 ::OnLButtonDown(\cf4 nFlags\cf3 , \cf4 point\cf3 );\par
+\}\par
+\par
+\cf1\b\fs28 void\cf3  \cf6 CGLKView\cf3 ::OnLButtonUp(\cf6 UINT\cf3  \cf4 nFlags\cf3 , \cf6 CPoint\cf3  \cf4 point\cf3 )\par
+\b0\fs24\{\par
+\tab m_dragging = \cf1 false\cf3 ;\par
+\par
+\tab\cf6 CView\cf3 ::OnLButtonUp(\cf4 nFlags\cf3 , \cf4 point\cf3 );\par
+\}\par
+\par
+\cf1\b\fs28 void\cf3  \cf6 CGLKView\cf3 ::OnMouseMove(\cf6 UINT\cf3  \cf4 nFlags\cf3 , \cf6 CPoint\cf3  \cf4 point\cf3 )\par
+\b0\fs24\{\par
+\tab\cf1 if\cf3  (m_dragging)\par
+\tab\{\par
+\tab\tab\cf1 double\cf3  dX = \cf4 point\cf3 .x - m_lastPos.x;\par
+\tab\tab\cf1 double\cf3  dY = \cf4 point\cf3 .y - m_lastPos.y;\par
+\par
+\tab\tab\cf1 double\cf3  sens = 1.0 / 5.0;\par
+\par
+\tab\tab m_glRenderer.RotateCamera(dX * sens, dY * sens);\par
+\tab\}\par
+\tab m_lastPos \cf9 =\cf3  \cf4 point\cf3 ;\par
+\tab Invalidate();\par
+\par
+\tab\cf6 CView\cf3 ::OnMouseMove(\cf4 nFlags\cf3 , \cf4 point\cf3 );\par
+\}\par
+\par
+\cf6\b\fs28 BOOL\cf3  \cf6 CGLKView\cf3 ::OnMouseWheel(\cf6 UINT\cf3  \cf4 nFlags\cf3 , \cf1 short\cf3  \cf4 zDelta\cf3 , \cf6 CPoint\cf3  \cf4 pt\cf3 )\fs24\par
+\b0\{\par
+\tab m_glRenderer.ZoomView(\cf4 zDelta\cf3  > 0);\par
+\tab Invalidate();\par
+\par
+\tab\cf1 return\cf3  \cf6 CView\cf3 ::OnMouseWheel(\cf4 nFlags\cf3 , \cf4 zDelta\cf3 , \cf4 pt\cf3 );\par
+\}\f0\line\line\line\cf5\f1 ON_WM_KEYDOWN\cf3 ()\par
+\cf5 ON_WM_LBUTTONDOWN\cf3 ()\par
+\cf5 ON_WM_LBUTTONUP\cf3 ()\par
+\cf5 ON_WM_MOUSEMOVE\cf3 ()\par
+\cf5 ON_WM_MOUSEWHEEL\cf3 ()\cf0\highlight0\f4\lang9\par
+}
+ 
